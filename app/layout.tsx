@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { Toaster } from "sonner";
 import { WalletContextProvider } from "@/components/WalletContextProvider";
 
 const geistSans = localFont({
@@ -30,7 +31,11 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
         {/* WalletContextProvider expone connection + wallet a toda la app */}
-        <WalletContextProvider>{children}</WalletContextProvider>
+        <WalletContextProvider>
+          {children}
+          {/* Toaster global de sonner. richColors da verde/rojo nativos. */}
+          <Toaster richColors position="bottom-right" />
+        </WalletContextProvider>
       </body>
     </html>
   );
