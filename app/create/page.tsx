@@ -6,23 +6,13 @@
 import { useState, type FormEvent } from 'react';
 import dynamic from 'next/dynamic';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
-import {
-  PublicKey,
-  SystemProgram,
-  SYSVAR_RENT_PUBKEY,
-} from '@solana/web3.js';
-import {
-  TOKEN_PROGRAM_ID,
-  getAccount,
-  getAssociatedTokenAddressSync,
-} from '@solana/spl-token';
+import { PublicKey } from '@solana/web3.js';
 import { BN } from '@coral-xyz/anchor';
 import { toast } from 'sonner';
 
 import { useProgram } from '@/lib/program';
-import { MINT_ADDRESS } from '@/lib/constants';
-import { getStreamPDA, getVaultPDA } from '@/lib/pda';
 import { toBaseUnits } from '@/lib/tokens';
+import { createStream } from '@/lib/createStreamHelper';
 
 const WalletMultiButton = dynamic(
   () => import('@/components/WalletButton'),
@@ -117,40 +107,17 @@ export default function CreateStreamPage() {
 
     setSubmitting(true);
     try {
-      // 4) Deterministic Stream ID via timestamp (good enough for the hackathon)
-      const streamId = new BN(Date.now());
+      // 4) Build & send via shared helper (PDA derivation, ATA check, RPC)
+      const { signature: sig, streamPDA } = await createStream({
+        program,
+        connection,
+        payer: publicKey,
+        payee: payeePubkey,
+        ratePerSecond: ratePerSecondBN,
+        deposit: depositBN,
+      });
 
-      // 5) Derive PDAs
-      const [streamPDA] = getStreamPDA(publicKey, payeePubkey, streamId);
-      const [vaultPDA] = getVaultPDA(streamPDA);
-
-      // 6) Payer's ATA (must exist; created by the mint script)
-      const payerATA = getAssociatedTokenAddressSync(MINT_ADDRESS, publicKey);
-      try {
-        await getAccount(connection, payerATA);
-      } catch {
-        toast.error("You don't have a token account. Request tokens first.");
-        setSubmitting(false);
-        return;
-      }
-
-      // 7) Call the program
-      const sig = await program.methods
-        .createStream(streamId, ratePerSecondBN, depositBN)
-        .accounts({
-          payer: publicKey,
-          payee: payeePubkey,
-          mint: MINT_ADDRESS,
-          stream: streamPDA,
-          vault: vaultPDA,
-          payerTokenAccount: payerATA,
-          systemProgram: SystemProgram.programId,
-          tokenProgram: TOKEN_PROGRAM_ID,
-          rent: SYSVAR_RENT_PUBKEY,
-        })
-        .rpc();
-
-      // 8) Green toast with explorer link
+      // 5) Green toast with explorer link
       toast.success('Stream created', {
         description: `Stream ${streamPDA.toBase58().slice(0, 8)}…`,
         action: {
@@ -164,7 +131,7 @@ export default function CreateStreamPage() {
         duration: 8000,
       });
 
-      // 9) Reset the form
+      // 6) Reset the form
       setPayeeStr('');
       setRatePerDayStr('');
       setDepositStr('');
