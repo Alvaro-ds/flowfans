@@ -19,7 +19,9 @@ export function Footer() {
             GitHub
           </a>
           <a
-            href="#"
+            href="https://www.loom.com/share/e0bf2a71869644ccb0150667cef75e47"
+            target="_blank"
+            rel="noopener noreferrer"
             className="text-gray-400 hover:text-white transition-colors"
           >
             Demo video
