@@ -40,8 +40,8 @@ A new social primitive: **follow a creator → automatically tip them while you 
 
 - **Program ID:** `2cghsSQA9ZAer5AtG8v7x8Cm7DcdD3YotxGYZ3AXLxSi`
 - **Mock USDC mint (devnet):** `BAsDyN7o5mXdwbjPneUzKawiRMLyFqtoAia7EVS6roBT`
-- **Frontend:** _TODO: Vercel deployment URL_
-- **Demo video:** _TODO: link_
+- **Frontend:** <https://flowfans.vercel.app>
+- **Demo video:** _[PLACEHOLDER — coming soon]_
 
 ---
 
@@ -74,7 +74,7 @@ A new social primitive: **follow a creator → automatically tip them while you 
 ### Run locally
 
 ```bash
-git clone https://github.com/Alvaro-ds/flowfans
+git clone https://github.com/Alvaro-ds/flowfans.git
 cd flowfans
 npm install
 npm run dev
