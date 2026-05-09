@@ -40,8 +40,9 @@ A new social primitive: **follow a creator → automatically tip them while you 
 
 - **Program ID:** `2cghsSQA9ZAer5AtG8v7x8Cm7DcdD3YotxGYZ3AXLxSi`
 - **Mock USDC mint (devnet):** `BAsDyN7o5mXdwbjPneUzKawiRMLyFqtoAia7EVS6roBT`
-- **Frontend:** <https://flowfans.vercel.app>
-- **Demo video:** _[PLACEHOLDER — coming soon]_
+- **Frontend:** [flowfans.vercel.app](https://flowfans.vercel.app)
+- **Demo video:** [Watch on Loom](https://www.loom.com/share/e0bf2a71869644ccb0150667cef75e47)
+- **GitHub:** [Alvaro-ds/flowfans](https://github.com/Alvaro-ds/flowfans)
 
 ---
 
