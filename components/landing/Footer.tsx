@@ -11,7 +11,9 @@ export function Footer() {
         <p className="text-xs text-gray-500">Open source · MIT License</p>
         <div className="flex gap-5 mt-2 text-xs">
           <a
-            href="#"
+            href="https://github.com/Alvaro-ds/flowfans"
+            target="_blank"
+            rel="noopener noreferrer"
             className="text-gray-400 hover:text-white transition-colors"
           >
             GitHub
