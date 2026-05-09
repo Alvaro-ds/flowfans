@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { WalletContextProvider } from "@/components/WalletContextProvider";
+import { Header } from "@/components/Header";
 
 const geistSans = localFont({
   src: "./fonts/GeistVF.woff",
@@ -32,6 +33,9 @@ export default function RootLayout({
       >
         {/* WalletContextProvider exposes connection + wallet to the whole app */}
         <WalletContextProvider>
+          {/* Global header is mounted here so every route gets it without
+              having to import it page-by-page. */}
+          <Header />
           {children}
           {/* Global sonner Toaster. richColors gives native green/red. */}
           <Toaster richColors position="bottom-right" />

@@ -35,19 +35,9 @@ export function Hero() {
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgba(168,85,247,0.18),transparent_60%)]"
       />
 
-      {/* Top header */}
-      <header className="relative z-10 max-w-6xl mx-auto w-full flex items-center justify-between px-6 py-6">
-        <span className="text-2xl font-bold tracking-tight">Flowfans</span>
-        <Link
-          href="/streams"
-          className="px-4 py-2 rounded-md bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium transition-colors"
-        >
-          Launch app
-        </Link>
-      </header>
-
-      {/* Hero content */}
-      <div className="relative z-10 flex-1 max-w-6xl mx-auto w-full px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center pb-16 pt-8">
+      {/* Hero content. The page-wide header now lives in app/layout.tsx,
+          so this section only renders the copy + decorative diagram. */}
+      <div className="relative z-10 flex-1 max-w-6xl mx-auto w-full px-6 grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center pb-16 pt-12 sm:pt-20">
         {/* Left: copy */}
         <div className="flex flex-col gap-6">
           <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.05]">
