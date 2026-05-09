@@ -1,14 +1,14 @@
 /**
- * Script para mintear el mock USDC a una pubkey arbitraria en devnet.
+ * Script to mint the mock USDC to an arbitrary pubkey on devnet.
  *
- * Uso:
- *   npm run mint -- <RECEIVER_PUBKEY> <AMOUNT_HUMANO>
+ * Usage:
+ *   npm run mint -- <RECEIVER_PUBKEY> <HUMAN_AMOUNT>
  *
- * Ejemplo:
- *   npm run mint -- 7xKXt...abc 1000      ← mintea 1000 tokens
+ * Example:
+ *   npm run mint -- 7xKXt...abc 1000      ← mints 1000 tokens
  *
- * Requiere scripts/playground-keypair.json (gitignored), que es el keypair
- * de la wallet del Solana Playground = mint authority del mock USDC.
+ * Requires scripts/playground-keypair.json (gitignored), which is the keypair
+ * of the Solana Playground wallet = mint authority of the mock USDC.
  */
 
 import { readFileSync, existsSync } from 'node:fs';
@@ -26,8 +26,8 @@ import {
   mintTo,
 } from '@solana/spl-token';
 
-// Constantes hardcoded (las leemos sueltas para que el script no dependa
-// del path alias de Next y se pueda ejecutar con tsx directamente).
+// Hardcoded constants (kept inline so the script doesn't depend on Next's
+// path alias and can run directly with tsx).
 const MINT_ADDRESS = new PublicKey(
   'BAsDyN7o5mXdwbjPneUzKawiRMLyFqtoAia7EVS6roBT',
 );
@@ -35,20 +35,20 @@ const MINT_DECIMALS = 6;
 const KEYPAIR_PATH = resolve(process.cwd(), 'scripts/playground-keypair.json');
 
 function printUsageAndExit(): never {
-  console.error('Uso: npm run mint -- <RECEIVER_PUBKEY> <AMOUNT_HUMANO>');
-  console.error('Ejemplo: npm run mint -- 7xKXt...abc 1000');
+  console.error('Usage: npm run mint -- <RECEIVER_PUBKEY> <HUMAN_AMOUNT>');
+  console.error('Example: npm run mint -- 7xKXt...abc 1000');
   process.exit(1);
 }
 
 function loadKeypair(): Keypair {
   if (!existsSync(KEYPAIR_PATH)) {
-    console.error('❌ No encuentro scripts/playground-keypair.json');
+    console.error('❌ Cannot find scripts/playground-keypair.json');
     console.error('');
-    console.error('Coloca ahí el keypair de la wallet del Solana Playground');
-    console.error('(la que es mint authority del mock USDC) en formato array');
-    console.error('de 64 números, igual que solana-keygen.');
+    console.error('Place there the Solana Playground wallet keypair');
+    console.error('(the one that is the mock USDC mint authority) as an');
+    console.error('array of 64 numbers, same format as solana-keygen.');
     console.error('');
-    console.error(`Path esperado: ${KEYPAIR_PATH}`);
+    console.error(`Expected path: ${KEYPAIR_PATH}`);
     process.exit(1);
   }
 
@@ -56,8 +56,8 @@ function loadKeypair(): Keypair {
   const parsed = JSON.parse(raw);
 
   if (!Array.isArray(parsed) || parsed.length !== 64) {
-    console.error('❌ El keypair no tiene el formato esperado.');
-    console.error('Debe ser un array JSON de 64 números (formato solana-keygen).');
+    console.error('❌ Keypair does not have the expected format.');
+    console.error('Must be a JSON array of 64 numbers (solana-keygen format).');
     process.exit(1);
   }
 
@@ -65,7 +65,7 @@ function loadKeypair(): Keypair {
 }
 
 async function main() {
-  // 1) Validar argumentos.
+  // 1) Validate arguments.
   const receiverArg = process.argv[2];
   const amountArg = process.argv[3];
   if (!receiverArg || !amountArg) printUsageAndExit();
@@ -74,63 +74,63 @@ async function main() {
   try {
     receiver = new PublicKey(receiverArg);
   } catch {
-    console.error(`❌ Pubkey inválida: ${receiverArg}`);
+    console.error(`❌ Invalid pubkey: ${receiverArg}`);
     process.exit(1);
   }
 
   const amountHuman = Number(amountArg);
   if (!Number.isFinite(amountHuman) || amountHuman <= 0) {
-    console.error(`❌ Cantidad inválida: ${amountArg}`);
+    console.error(`❌ Invalid amount: ${amountArg}`);
     process.exit(1);
   }
 
-  // 2) Cargar keypair de la mint authority.
+  // 2) Load the mint authority's keypair.
   const payer = loadKeypair();
 
-  // 3) Conectar a devnet.
+  // 3) Connect to devnet.
   const connection = new Connection(clusterApiUrl('devnet'), 'confirmed');
 
-  // 4) Verificar que el keypair es realmente la mint authority del mint.
+  // 4) Verify the keypair really is the mint authority of this mint.
   const mintInfo = await getMint(connection, MINT_ADDRESS);
   if (!mintInfo.mintAuthority) {
-    console.error('❌ Este mint no tiene mint authority (fue revocada).');
+    console.error('❌ This mint has no mint authority (it was revoked).');
     process.exit(1);
   }
   if (!mintInfo.mintAuthority.equals(payer.publicKey)) {
-    console.error('❌ El keypair cargado NO es la mint authority de este mint.');
-    console.error(`  Authority esperada: ${mintInfo.mintAuthority.toBase58()}`);
-    console.error(`  Pubkey del keypair: ${payer.publicKey.toBase58()}`);
+    console.error('❌ The loaded keypair is NOT the mint authority for this mint.');
+    console.error(`  Expected authority: ${mintInfo.mintAuthority.toBase58()}`);
+    console.error(`  Keypair pubkey:     ${payer.publicKey.toBase58()}`);
     process.exit(1);
   }
 
-  // 5) Convertir cantidad humana a base units (bigint para evitar overflow).
-  //    Math.round antes del BigInt evita errores tipo 0.1*1e6 = 99999.99999.
+  // 5) Convert human amount to base units (bigint to avoid overflow).
+  //    Math.round before BigInt avoids errors like 0.1*1e6 = 99999.99999.
   const amountBaseUnits = BigInt(
     Math.round(amountHuman * 10 ** MINT_DECIMALS),
   );
 
-  // 6) Resolver/crear la ATA del receptor. payer paga el rent si hay que crearla.
-  console.log(`→ Resolviendo ATA del receptor ${receiver.toBase58()}…`);
+  // 6) Resolve/create the receiver's ATA. payer pays rent if it has to be created.
+  console.log(`→ Resolving receiver ATA ${receiver.toBase58()}…`);
   const ata = await getOrCreateAssociatedTokenAccount(
     connection,
-    payer,        // paga creación de la ATA si no existe
+    payer,        // pays for ATA creation if it doesn't exist
     MINT_ADDRESS,
-    receiver,     // owner de la ATA = receptor
+    receiver,     // ATA owner = receiver
   );
   console.log(`  ATA: ${ata.address.toBase58()}`);
 
-  // 7) Mintear.
-  console.log(`→ Minteando ${amountHuman} tokens (${amountBaseUnits} base units)…`);
+  // 7) Mint.
+  console.log(`→ Minting ${amountHuman} tokens (${amountBaseUnits} base units)…`);
   const txid = await mintTo(
     connection,
-    payer,                  // payer de la tx
+    payer,                  // tx payer
     MINT_ADDRESS,
     ata.address,
-    payer.publicKey,        // mint authority (= payer en este caso)
+    payer.publicKey,        // mint authority (= payer in this case)
     amountBaseUnits,
   );
 
-  // 8) Resumen.
+  // 8) Summary.
   console.log('');
   console.log('✅ Mint OK');
   console.log(`  txid:     ${txid}`);
@@ -142,7 +142,7 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('❌ Error inesperado:');
+  console.error('❌ Unexpected error:');
   console.error(err);
   process.exit(1);
 });

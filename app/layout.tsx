@@ -16,8 +16,8 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Flowfans — Patreon onchain",
-  description: "Pagas por segundo. Cancelas cuando quieras.",
+  title: "Flowfans — Onchain Patreon",
+  description: "Pay by the second. Cancel anytime.",
 };
 
 export default function RootLayout({
@@ -30,10 +30,10 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        {/* WalletContextProvider expone connection + wallet a toda la app */}
+        {/* WalletContextProvider exposes connection + wallet to the whole app */}
         <WalletContextProvider>
           {children}
-          {/* Toaster global de sonner. richColors da verde/rojo nativos. */}
+          {/* Global sonner Toaster. richColors gives native green/red. */}
           <Toaster richColors position="bottom-right" />
         </WalletContextProvider>
       </body>

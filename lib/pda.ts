@@ -1,4 +1,4 @@
-// Helpers para derivar las PDAs del programa.
+// Helpers to derive the program's PDAs.
 //
 // Stream:  seeds = ["stream", payer (32B), payee (32B), streamId (u64 LE 8B)]
 // Vault:   seeds = ["vault",  stream (32B)]
@@ -18,7 +18,7 @@ export function getStreamPDA(
       Buffer.from('stream'),
       payer.toBuffer(),
       payee.toBuffer(),
-      // u64 little-endian, 8 bytes. Debe coincidir EXACTO con el contrato.
+      // u64 little-endian, 8 bytes. Must match the contract EXACTLY.
       streamId.toArrayLike(Buffer, 'le', 8),
     ],
     PROGRAM_ID,

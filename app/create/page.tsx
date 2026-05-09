@@ -1,7 +1,7 @@
 'use client';
 
-// Página /create — formulario para crear un Stream llamando a createStream del programa.
-// Stream ID se genera automáticamente con Date.now() en el momento del submit.
+// /create page — form to create a Stream by calling the program's createStream.
+// Stream ID is auto-generated with Date.now() at submit time.
 
 import { useState, type FormEvent } from 'react';
 import dynamic from 'next/dynamic';
@@ -29,23 +29,23 @@ const WalletMultiButton = dynamic(
   { ssr: false },
 );
 
-// Saca un mensaje legible del error que devuelve Anchor / web3.js.
+// Pulls a readable message out of the error returned by Anchor / web3.js.
 function extractErrorMessage(err: unknown): string {
-  if (!err) return 'Error desconocido';
+  if (!err) return 'Unknown error';
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const e = err as any;
-  // 1) Anchor envuelve los errores tipados en e.error.errorMessage
+  // 1) Anchor wraps typed errors in e.error.errorMessage
   if (e.error?.errorMessage) return e.error.errorMessage as string;
-  // 2) En SendTransactionError los logs del programa traen "AnchorError thrown ..."
+  // 2) On SendTransactionError, the program logs carry "AnchorError thrown ..."
   if (Array.isArray(e.logs)) {
     const anchorLog = e.logs.find(
       (l: string) => typeof l === 'string' && l.includes('AnchorError'),
     );
     if (anchorLog) return anchorLog as string;
   }
-  // 3) Fallback genérico
+  // 3) Generic fallback
   if (typeof e.message === 'string') return e.message;
-  return 'Error desconocido';
+  return 'Unknown error';
 }
 
 export default function CreateStreamPage() {
@@ -58,7 +58,7 @@ export default function CreateStreamPage() {
   const [depositStr, setDepositStr] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  // --- Validaciones derivadas (sin estado extra) ---
+  // --- Derived validations (no extra state) ---
   const payeeError: string | null = (() => {
     if (!payeeStr) return null;
     try {
@@ -66,7 +66,7 @@ export default function CreateStreamPage() {
       new PublicKey(payeeStr);
       return null;
     } catch {
-      return 'Pubkey inválida';
+      return 'Invalid pubkey';
     }
   })();
 
@@ -88,53 +88,53 @@ export default function CreateStreamPage() {
     e.preventDefault();
     if (!program || !publicKey) return;
 
-    // 1) Parsear payee
+    // 1) Parse payee
     let payeePubkey: PublicKey;
     try {
       payeePubkey = new PublicKey(payeeStr);
     } catch {
-      toast.error('Pubkey de payee inválida');
+      toast.error('Invalid payee pubkey');
       return;
     }
 
-    // 2) Convertir cantidades humanas -> base units BN
+    // 2) Convert human amounts -> base units BN
     const depositBN = toBaseUnits(depositNum);
     const rateBaseUnitsPerDay = toBaseUnits(ratePerDayNum);
-    // 86400 segundos en un día
+    // 86400 seconds in a day
     const ratePerSecondBN = rateBaseUnitsPerDay.div(new BN(86400));
 
     if (ratePerSecondBN.isZero()) {
-      toast.warning('Rate demasiado bajo, prueba con un valor mayor');
+      toast.warning('Rate too low, try a higher value');
       return;
     }
 
-    // 3) Validación: el depósito tiene que cubrir al menos 1 minuto de stream
+    // 3) Validation: deposit must cover at least 1 minute of streaming
     const oneMinuteCost = ratePerSecondBN.mul(new BN(60));
     if (oneMinuteCost.gt(depositBN)) {
-      toast.warning('El depósito no cubre ni un minuto de stream');
+      toast.warning("Deposit doesn't cover even one minute of streaming");
       return;
     }
 
     setSubmitting(true);
     try {
-      // 4) Stream ID determinístico por timestamp (basta para el hackathon)
+      // 4) Deterministic Stream ID via timestamp (good enough for the hackathon)
       const streamId = new BN(Date.now());
 
-      // 5) Derivar PDAs
+      // 5) Derive PDAs
       const [streamPDA] = getStreamPDA(publicKey, payeePubkey, streamId);
       const [vaultPDA] = getVaultPDA(streamPDA);
 
-      // 6) ATA del payer (debe existir; la creó el script de mint)
+      // 6) Payer's ATA (must exist; created by the mint script)
       const payerATA = getAssociatedTokenAddressSync(MINT_ADDRESS, publicKey);
       try {
         await getAccount(connection, payerATA);
       } catch {
-        toast.error('No tienes cuenta de tokens. Pide tokens primero.');
+        toast.error("You don't have a token account. Request tokens first.");
         setSubmitting(false);
         return;
       }
 
-      // 7) Llamada al programa
+      // 7) Call the program
       const sig = await program.methods
         .createStream(streamId, ratePerSecondBN, depositBN)
         .accounts({
@@ -150,11 +150,11 @@ export default function CreateStreamPage() {
         })
         .rpc();
 
-      // 8) Toast verde con link al explorer
-      toast.success('Stream creado', {
+      // 8) Green toast with explorer link
+      toast.success('Stream created', {
         description: `Stream ${streamPDA.toBase58().slice(0, 8)}…`,
         action: {
-          label: 'Ver en explorer',
+          label: 'View on explorer',
           onClick: () =>
             window.open(
               `https://explorer.solana.com/tx/${sig}?cluster=devnet`,
@@ -164,7 +164,7 @@ export default function CreateStreamPage() {
         duration: 8000,
       });
 
-      // 9) Reset del formulario
+      // 9) Reset the form
       setPayeeStr('');
       setRatePerDayStr('');
       setDepositStr('');
@@ -176,14 +176,14 @@ export default function CreateStreamPage() {
     }
   }
 
-  // --- Render: sin wallet, prompt + botón connect ---
+  // --- Render: no wallet, prompt + connect button ---
   if (!connected) {
     return (
       <main className="min-h-screen flex flex-col items-center justify-center gap-6 p-8">
         <div className="text-center space-y-2">
-          <h1 className="text-3xl font-bold">Crear Stream</h1>
+          <h1 className="text-3xl font-bold">Create Stream</h1>
           <p className="text-sm opacity-70">
-            Conecta tu wallet para crear un stream
+            Connect your wallet to create a stream
           </p>
         </div>
         <WalletMultiButton />
@@ -191,12 +191,12 @@ export default function CreateStreamPage() {
     );
   }
 
-  // --- Render: con wallet, formulario ---
+  // --- Render: wallet connected, form ---
   return (
     <main className="min-h-screen flex flex-col items-center gap-8 p-8">
       <div className="text-center space-y-2 mt-8">
-        <h1 className="text-3xl font-bold">Crear Stream</h1>
-        <p className="text-sm opacity-70">Paga a un creator por segundo</p>
+        <h1 className="text-3xl font-bold">Create Stream</h1>
+        <p className="text-sm opacity-70">Pay a creator by the second</p>
       </div>
 
       <form
@@ -205,14 +205,14 @@ export default function CreateStreamPage() {
       >
         <div className="flex flex-col gap-1">
           <label htmlFor="payee" className="text-sm font-medium">
-            Receptor (payee)
+            Recipient (payee)
           </label>
           <input
             id="payee"
             type="text"
             value={payeeStr}
             onChange={(ev) => setPayeeStr(ev.target.value.trim())}
-            placeholder="Pubkey del creator (base58)"
+            placeholder="Creator pubkey (base58)"
             autoComplete="off"
             spellCheck={false}
             className="border border-gray-300 dark:border-gray-700 rounded-md px-3 py-2 bg-transparent font-mono text-sm focus:outline-none focus:ring-2 focus:ring-purple-500"
@@ -224,7 +224,7 @@ export default function CreateStreamPage() {
 
         <div className="flex flex-col gap-1">
           <label htmlFor="rate" className="text-sm font-medium">
-            Tokens al día
+            Tokens per day
           </label>
           <input
             id="rate"
@@ -240,7 +240,7 @@ export default function CreateStreamPage() {
 
         <div className="flex flex-col gap-1">
           <label htmlFor="deposit" className="text-sm font-medium">
-            Depósito inicial (tokens)
+            Initial deposit (tokens)
           </label>
           <input
             id="deposit"
@@ -262,7 +262,7 @@ export default function CreateStreamPage() {
           {submitting && (
             <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
           )}
-          {submitting ? 'Creando…' : 'Create Stream'}
+          {submitting ? 'Creating…' : 'Create Stream'}
         </button>
       </form>
     </main>

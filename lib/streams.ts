@@ -1,14 +1,14 @@
-// Helpers para listar y decodificar cuentas Stream del programa.
-// Usa connection.getProgramAccounts con filters (dataSize + memcmp) para
-// no traerse cuentas que no son nuestras, y luego decodifica cada buffer
-// con el coder de Anchor (sin RPC adicional).
+// Helpers to list and decode the program's Stream accounts.
+// Uses connection.getProgramAccounts with filters (dataSize + memcmp) so we
+// don't pull accounts that aren't ours, then decodes each buffer with the
+// Anchor coder (no extra RPC).
 
 import { Connection, PublicKey } from '@solana/web3.js';
 import type { BN, Program } from '@coral-xyz/anchor';
 
 import { PROGRAM_ID } from './constants';
 
-// Layout en disco del Stream account (debe coincidir con el contrato):
+// On-disk layout of the Stream account (must match the contract):
 // 8 (discriminator)
 // + 32 payer + 32 payee + 32 mint
 // + 8 streamId + 8 ratePerSecond + 8 startTime + 8 lastWithdrawnTime
@@ -17,11 +17,11 @@ import { PROGRAM_ID } from './constants';
 // = 155 bytes
 const STREAM_DATA_SIZE = 8 + 32 * 3 + 8 * 6 + 1 * 3;
 
-// Offsets desde el inicio de la cuenta para los memcmp filters.
-const PAYER_OFFSET = 8; // tras discriminator
-const PAYEE_OFFSET = 8 + 32; // tras discriminator + payer
+// Offsets from the start of the account, for memcmp filters.
+const PAYER_OFFSET = 8; // after discriminator
+const PAYEE_OFFSET = 8 + 32; // after discriminator + payer
 
-// Forma decodificada del Stream account.
+// Decoded shape of the Stream account.
 export interface StreamAccount {
   payer: PublicKey;
   payee: PublicKey;
@@ -42,9 +42,9 @@ export interface StreamWithPubkey {
   account: StreamAccount;
 }
 
-// Anchor 0.29 a veces es estricto con el case del nombre del account en
-// el coder. Probamos primero el case del IDL ("Stream") y caemos a
-// lowercase como red de seguridad.
+// Anchor 0.29 is sometimes strict about the account name case in the coder.
+// We try the IDL casing first ("Stream") and fall back to lowercase as a
+// safety net.
 function decodeStream(program: Program, data: Buffer): StreamAccount {
   try {
     return program.coder.accounts.decode('Stream', data) as StreamAccount;
@@ -68,8 +68,8 @@ async function fetchStreamsByOffset(
 
   return accounts.map((acc) => ({
     pubkey: acc.pubkey,
-    // acc.account.data viene como Buffer en Node y como Uint8Array-like en
-    // browser; ambos los acepta el coder de Anchor.
+    // acc.account.data is a Buffer in Node and Uint8Array-like in the browser;
+    // the Anchor coder accepts both.
     account: decodeStream(program, acc.account.data as Buffer),
   }));
 }
@@ -90,9 +90,9 @@ export function fetchStreamsAsPayee(
   return fetchStreamsByOffset(connection, program, payee, PAYEE_OFFSET);
 }
 
-// Devuelve TODOS los streams donde la wallet es payer O payee.
-// Lanza ambas queries en paralelo y deduplica por pubkey de la cuenta
-// (caso edge: alguien podría ser payer y payee del mismo stream).
+// Returns ALL streams where the wallet is payer OR payee. Fires both
+// queries in parallel and dedupes by account pubkey (edge case: someone
+// could be payer and payee of the same stream).
 export async function fetchMyStreams(
   connection: Connection,
   program: Program,

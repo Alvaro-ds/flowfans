@@ -1,7 +1,7 @@
 'use client';
 
-// Provider que envuelve la app con la conexión a devnet y el adaptador de Phantom.
-// Otros wallets compatibles con Wallet Standard (Solflare, Backpack…) se detectan solos.
+// Provider that wraps the app with the devnet connection and the Phantom adapter.
+// Other Wallet Standard compatible wallets (Solflare, Backpack…) are auto-detected.
 
 import { ReactNode, useMemo } from 'react';
 import { clusterApiUrl } from '@solana/web3.js';
@@ -9,14 +9,14 @@ import { ConnectionProvider, WalletProvider } from '@solana/wallet-adapter-react
 import { WalletModalProvider } from '@solana/wallet-adapter-react-ui';
 import { PhantomWalletAdapter } from '@solana/wallet-adapter-wallets';
 
-// Estilos del modal/botón. Sin esto, el "Select Wallet" sale sin estilos.
+// Modal/button styles. Without this, "Select Wallet" renders unstyled.
 import '@solana/wallet-adapter-react-ui/styles.css';
 
 export function WalletContextProvider({ children }: { children: ReactNode }) {
-  // Endpoint fijo a devnet. Si en el futuro queremos mainnet, cambiar aquí.
+  // Endpoint pinned to devnet. If we ever switch to mainnet, change here.
   const endpoint = useMemo(() => clusterApiUrl('devnet'), []);
 
-  // Lista de adapters explícitos. Phantom como principal.
+  // Explicit adapter list. Phantom as the primary one.
   const wallets = useMemo(() => [new PhantomWalletAdapter()], []);
 
   return (

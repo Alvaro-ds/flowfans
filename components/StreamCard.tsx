@@ -1,8 +1,8 @@
 'use client';
 
-// StreamCard — tarjeta de un stream con counter en vivo y botones de acción.
-// El counter se actualiza cada 100ms con cálculo offchain. Las acciones
-// (withdraw / cancel / pause / resume / topUp) llaman al programa Anchor.
+// StreamCard — a stream's card with live counter and action buttons.
+// The counter updates every 100ms via offchain calculation. The actions
+// (withdraw / cancel / pause / resume / topUp) call the Anchor program.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BN } from '@coral-xyz/anchor';
@@ -24,13 +24,13 @@ import type { StreamWithPubkey } from '@/lib/streams';
 
 interface Props {
   stream: StreamWithPubkey;
-  // Callback para que la página padre refresque la lista tras una acción.
+  // Callback so the parent page can refresh the list after an action.
   onAction: () => void;
 }
 
-// Saca un mensaje legible de los errores de Anchor / web3.js.
+// Pulls a readable message out of Anchor / web3.js errors.
 function extractErrorMessage(err: unknown): string {
-  if (!err) return 'Error desconocido';
+  if (!err) return 'Unknown error';
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const e = err as any;
   if (e.error?.errorMessage) return e.error.errorMessage as string;
@@ -41,7 +41,7 @@ function extractErrorMessage(err: unknown): string {
     if (anchorLog) return anchorLog as string;
   }
   if (typeof e.message === 'string') return e.message;
-  return 'Error desconocido';
+  return 'Unknown error';
 }
 
 function truncatePubkey(pk: string): string {
@@ -68,12 +68,12 @@ export function StreamCard({ stream, onAction }: Props) {
     [publicKey, account.payee],
   );
 
-  // Counter visual del "streamed total". Nunca decrece.
+  // Visual counter for the "streamed total". Never decreases.
   const [streamedDisplay, setStreamedDisplay] = useState<BN>(
     () => account.withdrawnAmount,
   );
 
-  // Reset cuando cambia la cuenta (refresh on-chain).
+  // Reset when the account changes (on-chain refresh).
   useEffect(() => {
     setStreamedDisplay((prev: BN) => {
       const init = computeStreamed(account, Date.now() / 1000);
@@ -81,7 +81,7 @@ export function StreamCard({ stream, onAction }: Props) {
     });
   }, [account]);
 
-  // Tick a 100ms — sin RPC.
+  // 100ms tick — no RPC.
   useEffect(() => {
     const id = setInterval(() => {
       const next = computeStreamed(account, Date.now() / 1000);
@@ -90,30 +90,30 @@ export function StreamCard({ stream, onAction }: Props) {
     return () => clearInterval(id);
   }, [account]);
 
-  // Lo que aún no ha fluido — baja según sube streamed.
+  // What hasn't flowed yet — drops as streamed rises.
   const available = useMemo(() => {
     const diff = account.depositedAmount.sub(streamedDisplay);
     return diff.isNeg() ? new BN(0) : diff;
   }, [account.depositedAmount, streamedDisplay]);
 
-  // Rate por día = ratePerSecond * 86400, en base units.
+  // Rate per day = ratePerSecond * 86400, in base units.
   const ratePerDay = useMemo(
     () => account.ratePerSecond.muln(86400),
     [account.ratePerSecond],
   );
 
-  // Estado visual.
+  // Visual status.
   const status: 'active' | 'paused' | 'cancelled' = !account.isActive
     ? 'cancelled'
     : account.isPaused
       ? 'paused'
       : 'active';
 
-  // --- Acciones ---
+  // --- Actions ---
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const isBusy = busyAction !== null;
 
-  // Helper común para envolver una acción async con toasts y refresh.
+  // Shared helper that wraps an async action with toasts and refresh.
   const runAction = useCallback(
     async (
       label: string,
@@ -126,7 +126,7 @@ export function StreamCard({ stream, onAction }: Props) {
         const sig = await fn();
         toast.success(successText, {
           action: {
-            label: 'Ver en explorer',
+            label: 'View on explorer',
             onClick: () => window.open(explorerTxUrl(sig), '_blank'),
           },
           duration: 8000,
@@ -142,14 +142,14 @@ export function StreamCard({ stream, onAction }: Props) {
     [isBusy, onAction],
   );
 
-  // Withdraw — sólo payee puede llamar.
+  // Withdraw — only the payee can call this.
   const handleWithdraw = useCallback(() => {
     if (!program || !publicKey) return;
-    void runAction('withdraw', 'Withdraw OK', async () => {
+    void runAction('withdraw', 'Withdrawal complete', async () => {
       const payeeATA = getAssociatedTokenAddressSync(MINT_ADDRESS, publicKey);
       const [vaultPDA] = getVaultPDA(stream.pubkey);
 
-      // Si la ATA del payee no existe, la creamos en la misma tx.
+      // If the payee's ATA doesn't exist, create it in the same tx.
       let needsCreateATA = false;
       try {
         await getAccount(connection, payeeATA);
@@ -168,7 +168,7 @@ export function StreamCard({ stream, onAction }: Props) {
       if (needsCreateATA) {
         builder.preInstructions([
           createAssociatedTokenAccountInstruction(
-            publicKey, // paga el rent
+            publicKey, // pays the rent
             payeeATA,
             publicKey, // owner = payee
             MINT_ADDRESS,
@@ -180,15 +180,15 @@ export function StreamCard({ stream, onAction }: Props) {
     });
   }, [program, publicKey, connection, stream.pubkey, runAction]);
 
-  // Cancel — sólo payer. Confirmación porque es destructivo.
+  // Cancel — payer only. Confirmation because it's destructive.
   const handleCancel = useCallback(() => {
     if (!program || !publicKey) return;
     const ok = window.confirm(
-      '¿Seguro? Esto cierra el stream y te reembolsa lo no consumido.',
+      'Are you sure? This closes the stream and refunds the unconsumed amount.',
     );
     if (!ok) return;
 
-    void runAction('cancel', 'Stream cancelado', async () => {
+    void runAction('cancel', 'Stream cancelled', async () => {
       const payerATA = getAssociatedTokenAddressSync(
         MINT_ADDRESS,
         account.payer,
@@ -198,7 +198,7 @@ export function StreamCard({ stream, onAction }: Props) {
         account.payee,
       );
 
-      // Verificar/crear ATAs (el payer firma y paga el rent).
+      // Check/create ATAs (the payer signs and pays the rent).
       const preIxs = [];
       try {
         await getAccount(connection, payerATA);
@@ -250,10 +250,10 @@ export function StreamCard({ stream, onAction }: Props) {
     runAction,
   ]);
 
-  // Pause / Resume — sólo payer.
+  // Pause / Resume — payer only.
   const handlePause = useCallback(() => {
     if (!program || !publicKey) return;
-    void runAction('pause', 'Stream pausado', async () =>
+    void runAction('pause', 'Stream paused', async () =>
       program.methods
         .pause()
         .accounts({ payer: publicKey, stream: stream.pubkey })
@@ -263,7 +263,7 @@ export function StreamCard({ stream, onAction }: Props) {
 
   const handleResume = useCallback(() => {
     if (!program || !publicKey) return;
-    void runAction('resume', 'Stream reanudado', async () =>
+    void runAction('resume', 'Stream resumed', async () =>
       program.methods
         .resume()
         .accounts({ payer: publicKey, stream: stream.pubkey })
@@ -271,18 +271,18 @@ export function StreamCard({ stream, onAction }: Props) {
     );
   }, [program, publicKey, stream.pubkey, runAction]);
 
-  // TopUp — sólo payer. Pide la cantidad con prompt nativo.
+  // TopUp — payer only. Asks for the amount via a native prompt.
   const handleTopUp = useCallback(() => {
     if (!program || !publicKey) return;
-    const input = window.prompt('¿Cuántos tokens añadir?');
+    const input = window.prompt('How many tokens to add?');
     if (input === null) return; // cancel
     const amount = Number(input);
     if (!Number.isFinite(amount) || amount <= 0) {
-      toast.error('Cantidad inválida');
+      toast.error('Invalid amount');
       return;
     }
 
-    void runAction('topup', `+${amount} tokens añadidos`, async () => {
+    void runAction('topup', `+${amount} tokens added`, async () => {
       const payerATA = getAssociatedTokenAddressSync(MINT_ADDRESS, publicKey);
       const [vaultPDA] = getVaultPDA(stream.pubkey);
       const amountBN = toBaseUnits(amount);
@@ -301,12 +301,13 @@ export function StreamCard({ stream, onAction }: Props) {
   }, [program, publicKey, stream.pubkey, runAction]);
 
   // --- Render helpers ---
+
   const counterParty = isPayer ? account.payee : account.payer;
-  const counterPartyLabel = isPayer ? 'A' : 'De';
+  const counterPartyLabel = isPayer ? 'To' : 'From';
   const roleBadgeClass = isPayer
     ? 'bg-pink-100 text-pink-700 dark:bg-pink-900/40 dark:text-pink-300'
     : 'bg-green-100 text-green-700 dark:bg-green-900/40 dark:text-green-300';
-  const roleBadgeText = isPayer ? 'Pagas' : 'Recibes';
+  const roleBadgeText = isPayer ? 'Sending' : 'Receiving';
 
   const statusBadge = {
     active: {
@@ -326,7 +327,7 @@ export function StreamCard({ stream, onAction }: Props) {
     },
   }[status];
 
-  // ¿Hay algo retirable ahora? Solo relevante para Withdraw.
+  // Anything to withdraw right now? Only relevant for Withdraw.
   const pendingForPayee = streamedDisplay.sub(account.withdrawnAmount);
   const canWithdraw =
     isPayee && account.isActive && !account.isPaused && pendingForPayee.gtn(0);
@@ -355,29 +356,29 @@ export function StreamCard({ stream, onAction }: Props) {
         </code>
       </div>
 
-      {/* Tres números grandes */}
-      <div className="grid grid-cols-3 gap-3 py-2">
-        <div className="flex flex-col gap-0.5">
+      {/* Three large numbers */}
+      <div className="grid grid-cols-3 gap-4 py-2">
+        <div className="flex flex-col gap-0.5 min-w-0">
           <span className="text-[10px] uppercase tracking-wider opacity-60">
             Streamed
           </span>
-          <span className="text-2xl md:text-3xl font-bold font-mono tabular-nums">
+          <span className="text-lg md:text-xl font-bold font-mono tabular-nums truncate">
             {formatAmount(streamedDisplay, 6)}
           </span>
         </div>
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-0.5 min-w-0">
           <span className="text-[10px] uppercase tracking-wider opacity-60">
             Withdrawn
           </span>
-          <span className="text-2xl md:text-3xl font-bold font-mono tabular-nums opacity-80">
+          <span className="text-lg md:text-xl font-bold font-mono tabular-nums opacity-80 truncate">
             {formatAmount(account.withdrawnAmount, 6)}
           </span>
         </div>
-        <div className="flex flex-col gap-0.5">
+        <div className="flex flex-col gap-0.5 min-w-0">
           <span className="text-[10px] uppercase tracking-wider opacity-60">
             Available
           </span>
-          <span className="text-2xl md:text-3xl font-bold font-mono tabular-nums">
+          <span className="text-lg md:text-xl font-bold font-mono tabular-nums truncate">
             {formatAmount(available, 6)}
           </span>
         </div>
@@ -385,10 +386,10 @@ export function StreamCard({ stream, onAction }: Props) {
 
       {/* Rate */}
       <div className="text-sm opacity-70">
-        {fromBaseUnits(ratePerDay).toFixed(2)} tokens/día
+        {fromBaseUnits(ratePerDay).toFixed(2)} tokens/day
       </div>
 
-      {/* Botones según rol y estado */}
+      {/* Buttons depending on role and status */}
       <div className="flex flex-wrap gap-2 mt-2">
         {isPayee && account.isActive && (
           <button
@@ -398,11 +399,11 @@ export function StreamCard({ stream, onAction }: Props) {
             className="px-3 py-1.5 text-sm rounded-md bg-green-600 hover:bg-green-700 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             title={
               !canWithdraw && account.isActive && !account.isPaused
-                ? 'Nada que retirar todavía'
+                ? 'Nothing to withdraw yet'
                 : undefined
             }
           >
-            {busyAction === 'withdraw' ? 'Retirando…' : 'Withdraw'}
+            {busyAction === 'withdraw' ? 'Withdrawing…' : 'Withdraw'}
           </button>
         )}
 
@@ -414,7 +415,7 @@ export function StreamCard({ stream, onAction }: Props) {
               disabled={isBusy}
               className="px-3 py-1.5 text-sm rounded-md bg-red-600 hover:bg-red-700 text-white disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-              {busyAction === 'cancel' ? 'Cancelando…' : 'Cancel'}
+              {busyAction === 'cancel' ? 'Cancelling…' : 'Cancel'}
             </button>
             <button
               type="button"
@@ -422,7 +423,7 @@ export function StreamCard({ stream, onAction }: Props) {
               disabled={isBusy}
               className="px-3 py-1.5 text-sm rounded-md border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
-              {busyAction === 'topup' ? 'Añadiendo…' : 'Top Up'}
+              {busyAction === 'topup' ? 'Adding…' : 'Top Up'}
             </button>
             {account.isPaused ? (
               <button
@@ -431,7 +432,7 @@ export function StreamCard({ stream, onAction }: Props) {
                 disabled={isBusy}
                 className="px-3 py-1.5 text-sm rounded-md border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                {busyAction === 'resume' ? 'Reanudando…' : 'Resume'}
+                {busyAction === 'resume' ? 'Resuming…' : 'Resume'}
               </button>
             ) : (
               <button
@@ -440,7 +441,7 @@ export function StreamCard({ stream, onAction }: Props) {
                 disabled={isBusy}
                 className="px-3 py-1.5 text-sm rounded-md border border-gray-300 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
-                {busyAction === 'pause' ? 'Pausando…' : 'Pause'}
+                {busyAction === 'pause' ? 'Pausing…' : 'Pause'}
               </button>
             )}
           </>

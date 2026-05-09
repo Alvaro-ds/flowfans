@@ -1,9 +1,9 @@
 'use client';
 
-// Wrapper client-only del WalletMultiButton.
-// Lo importamos en app/page.tsx con next/dynamic + { ssr: false } para evitar
-// el hydration mismatch típico de wallet-adapter-react-ui en App Router
-// (el botón pinta un <i> distinto en SSR vs cliente).
+// Client-only wrapper around WalletMultiButton.
+// Imported in app/page.tsx via next/dynamic + { ssr: false } to avoid the
+// typical hydration mismatch from wallet-adapter-react-ui in the App Router
+// (the button renders a different <i> in SSR vs client).
 
 import { WalletMultiButton } from '@solana/wallet-adapter-react-ui';
 

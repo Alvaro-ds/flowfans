@@ -1,7 +1,7 @@
 'use client';
 
-// Página inicial mínima: botón de conexión + pubkey si hay wallet conectada.
-// La landing "bonita" la haremos en una iteración posterior (Prioridad 3).
+// Minimal landing page: connect button + pubkey when a wallet is connected.
+// The "pretty" landing will come in a later iteration (Priority 3).
 
 import { useEffect } from 'react';
 import dynamic from 'next/dynamic';
@@ -10,8 +10,8 @@ import { useWallet } from '@solana/wallet-adapter-react';
 import { PROGRAM_ID } from '@/lib/constants';
 import { useProgram } from '@/lib/program';
 
-// Dynamic import con ssr:false para evitar hydration mismatch del WalletMultiButton.
-// El SSR no renderiza nada y el cliente monta el botón tras hidratar.
+// Dynamic import with ssr:false to avoid the WalletMultiButton hydration mismatch.
+// SSR renders nothing and the client mounts the button after hydration.
 const WalletMultiButton = dynamic(
   () => import('@/components/WalletButton'),
   { ssr: false }
@@ -21,7 +21,7 @@ export default function Home() {
   const { publicKey, connected } = useWallet();
   const program = useProgram();
 
-  // Log temporal para confirmar que el cliente Anchor se carga al conectar.
+  // Temporary log to confirm the Anchor client loads on connect.
   useEffect(() => {
     if (program) {
       console.log(
@@ -35,22 +35,22 @@ export default function Home() {
       <div className="text-center space-y-2">
         <h1 className="text-4xl font-bold">Flowfans</h1>
         <p className="text-sm opacity-70">
-          Patreon onchain. Pagas por segundo. Cancelas cuando quieras.
+          Onchain Patreon. Pay by the second. Cancel anytime.
         </p>
         <p className="text-xs opacity-50">cluster: devnet</p>
       </div>
 
       <WalletMultiButton />
 
-      {/* Solo mostramos la pubkey una vez conectados */}
+      {/* Only show the pubkey once connected */}
       {connected && publicKey && (
         <div className="text-center">
-          <p className="text-xs opacity-60">Conectado como</p>
+          <p className="text-xs opacity-60">Connected as</p>
           <code className="text-sm break-all">{publicKey.toBase58()}</code>
         </div>
       )}
 
-      {/* Debug temporal del cliente Anchor — lo quitaremos cuando haya UI real. */}
+      {/* Temporary Anchor client debug — will be removed once we have real UI. */}
       <div className="text-center">
         {program ? (
           <p className="text-sm text-green-600">
@@ -58,7 +58,7 @@ export default function Home() {
             <code className="break-all">{PROGRAM_ID.toBase58()}</code>
           </p>
         ) : (
-          <p className="text-sm opacity-60">Esperando wallet…</p>
+          <p className="text-sm opacity-60">Waiting for wallet…</p>
         )}
       </div>
     </main>

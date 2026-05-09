@@ -1,8 +1,8 @@
-// Reexporta el IDL como tipo Idl de Anchor.
+// Re-exports the IDL as Anchor's Idl type.
 //
-// El JSON está en formato Anchor 0.29 (sin campo "address"), por eso usamos
-// @coral-xyz/anchor@0.29.0 exacto y pasamos el PROGRAM_ID por separado al
-// constructor de Program (no se lee del IDL).
+// The JSON is in Anchor 0.29 format (no "address" field), so we pin
+// @coral-xyz/anchor@0.29.0 exactly and pass PROGRAM_ID separately to the
+// Program constructor (not read from the IDL).
 
 import type { Idl } from '@coral-xyz/anchor';
 import idlJson from '../idl.json';
