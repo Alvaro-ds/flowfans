@@ -25,3 +25,24 @@ body {
     text-wrap: balance;
   }
 }
+
+/* Hero flow animation: a dot travels from the FAN avatar to the CREATOR
+   avatar across the path, fading in/out at the edges. Multiple dots are
+   stacked with staggered animation-delay to give the illusion of a
+   continuous payment stream. */
+@keyframes flow-dot {
+  0% {
+    left: 0%;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    left: 100%;
+    opacity: 0;
+  }
+}
