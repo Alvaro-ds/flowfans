@@ -38,3 +38,8 @@ next-env.d.ts
 
 # claude code metadata (no es parte del proyecto)
 .claude/
+
+# keypair de la wallet del Solana Playground (mint authority del mock USDC)
+# NUNCA committear: contiene la clave privada en plano.
+scripts/playground-keypair.json
+scripts/*-keypair.json
